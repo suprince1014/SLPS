@@ -19,14 +19,44 @@
   --adm-terracotta-light: #fbf0ea;
   --adm-danger: #c0392b;
   --adm-danger-light: #fdf0ee;
-  --adm-serif: "Playfair Display", Georgia, serif;
-  --adm-sans: "DM Sans", "Segoe UI", sans-serif;
+  --serif: "Playfair Display", Georgia, serif;
+  --sans: "DM Sans", sans-serif;
+  --adm-serif: var(--serif, "Playfair Display", Georgia, serif);
+  --adm-sans: var(--sans, "DM Sans", sans-serif);
   --adm-radius-sm: 6px;
   --adm-radius-md: 10px;
   --adm-radius-lg: 14px;
   --adm-shadow-sm: 0 1px 3px rgba(38, 55, 46, 0.05);
   --adm-shadow-md: 0 4px 16px rgba(38, 55, 46, 0.08);
   --adm-shadow-lg: 0 12px 32px rgba(38, 55, 46, 0.12);
+}
+
+body[data-font-theme="default"] {
+  --serif: "Playfair Display", Georgia, serif;
+  --sans: "DM Sans", sans-serif;
+  --adm-serif: "Playfair Display", Georgia, serif;
+  --adm-sans: "DM Sans", sans-serif;
+}
+
+body[data-font-theme="editorial"] {
+  --serif: "Lora", Georgia, serif;
+  --sans: "Manrope", sans-serif;
+  --adm-serif: "Lora", Georgia, serif;
+  --adm-sans: "Manrope", sans-serif;
+}
+
+body[data-font-theme="classic"] {
+  --serif: "Cormorant Garamond", Georgia, serif;
+  --sans: "Montserrat", sans-serif;
+  --adm-serif: "Cormorant Garamond", Georgia, serif;
+  --adm-sans: "Montserrat", sans-serif;
+}
+
+body[data-font-theme="modern"] {
+  --serif: "Merriweather", Georgia, serif;
+  --sans: "Nunito Sans", sans-serif;
+  --adm-serif: "Merriweather", Georgia, serif;
+  --adm-sans: "Nunito Sans", sans-serif;
 }
 
 * {
@@ -1201,12 +1231,77 @@ html, body {
   }
 
   .admin-main {
-    width: 92%;
-    padding: 18px 0 50px;
+    width: 94%;
+    padding: 16px 0 50px;
   }
 
   .dossier-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .admin-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-main {
+    width: 95%;
+  }
+
+  .admin-auth-card {
+    padding: 24px 18px;
+  }
+
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-action-btn-group {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .admin-action-btn-group .button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* ==========================================================
+   LARGE & ULTRAWIDE DESKTOP SCREENS FOR ADMIN
+   ========================================================== */
+@media (min-width: 1440px) {
+  .admin-main {
+    max-width: 1400px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .admin-main {
+    max-width: 1680px;
+    padding-top: 36px;
+  }
+  .admin-kpi-grid {
+    gap: 20px;
+  }
+  .admin-kpi-val {
+    font-size: 32px;
+  }
+}
+
+@media (min-width: 2560px) {
+  .admin-main {
+    max-width: 2100px;
+  }
+  .admin-kpi-grid {
+    grid-template-columns: repeat(6, 1fr);
   }
 }
 

@@ -7,13 +7,13 @@
   color-scheme: light !important;
   forced-color-adjust: none !important;
   --dash-bg: var(--paper, #f8f7f2);
-  --dash-surface: #ffffff;
-  --dash-surface-alt: #f4f3ec;
-  --dash-ink: var(--ink, #1e2620);
-  --dash-muted: var(--muted, #647067);
+  --dash-surface: var(--white, #fffefa);
+  --dash-surface-alt: #eeefe7;
+  --dash-ink: var(--ink, #26372e);
+  --dash-muted: var(--muted, #6f786f);
   --dash-line: var(--line, #dedfd6);
-  --dash-green: var(--green, #285434);
-  --dash-green-dark: var(--green-dark, #1b3a24);
+  --dash-green: var(--green, #526e59);
+  --dash-green-dark: var(--green-dark, #354d3d);
   --dash-green-light: #eef2ed;
   --dash-terracotta: var(--terracotta, #bd7658);
   --dash-terracotta-light: #fbf0ea;
@@ -23,8 +23,10 @@
   --dash-blue-light: #edf4fe;
   --dash-danger: #c0392b;
   --dash-danger-light: #fdf0ee;
+  --serif: "Playfair Display", Georgia, serif;
+  --sans: "DM Sans", sans-serif;
   --dash-serif: var(--serif, "Playfair Display", Georgia, serif);
-  --dash-sans: var(--sans, "DM Sans", "Segoe UI", sans-serif);
+  --dash-sans: var(--sans, "DM Sans", sans-serif);
   --dash-sidebar-width: 270px;
   --dash-topbar-height: 42px;
   --dash-bottomnav-height: 60px;
@@ -76,19 +78,36 @@ h1 em, h2 em, h3 em, h4 em, h5 em, h6 em {
   font-style: italic;
 }
 
-body.dashboard-page[data-font-theme="editorial"] {
+body.dashboard-page[data-font-theme="default"],
+body[data-font-theme="default"] {
+  --serif: "Playfair Display", Georgia, serif;
+  --sans: "DM Sans", sans-serif;
+  --dash-serif: "Playfair Display", Georgia, serif;
+  --dash-sans: "DM Sans", sans-serif;
+}
+
+body.dashboard-page[data-font-theme="editorial"],
+body[data-font-theme="editorial"] {
+  --serif: "Lora", Georgia, serif;
+  --sans: "Manrope", sans-serif;
   --dash-serif: "Lora", Georgia, serif;
-  --dash-sans: "Manrope", "Segoe UI", sans-serif;
+  --dash-sans: "Manrope", sans-serif;
 }
 
-body.dashboard-page[data-font-theme="classic"] {
+body.dashboard-page[data-font-theme="classic"],
+body[data-font-theme="classic"] {
+  --serif: "Cormorant Garamond", Georgia, serif;
+  --sans: "Montserrat", sans-serif;
   --dash-serif: "Cormorant Garamond", Georgia, serif;
-  --dash-sans: "Montserrat", "Segoe UI", sans-serif;
+  --dash-sans: "Montserrat", sans-serif;
 }
 
-body.dashboard-page[data-font-theme="modern"] {
+body.dashboard-page[data-font-theme="modern"],
+body[data-font-theme="modern"] {
+  --serif: "Merriweather", Georgia, serif;
+  --sans: "Nunito Sans", sans-serif;
   --dash-serif: "Merriweather", Georgia, serif;
-  --dash-sans: "Nunito Sans", "Segoe UI", sans-serif;
+  --dash-sans: "Nunito Sans", sans-serif;
 }
 
 /* ==========================================================
@@ -484,6 +503,14 @@ body.dashboard-page[data-font-theme="modern"] {
   color: #fff;
 }
 
+.dash-nav-tab:focus-visible,
+.mobile-sidebar-toggle:focus-visible,
+.mobile-nav-btn:focus-visible,
+.sidebar-close-btn:focus-visible {
+  outline: 2px solid var(--dash-terracotta);
+  outline-offset: 2px;
+}
+
 /* Sidebar Footer */
 .sidebar-footer {
   padding: 16px 20px;
@@ -854,7 +881,7 @@ body.dashboard-page[data-font-theme="modern"] {
 
 /* Admin Banner (Visible only for Administrator) */
 .admin-mode-banner {
-  background: linear-gradient(90deg, #26372e 0%, #354d3d 100%);
+  background: linear-gradient(90deg, var(--dash-green-dark), var(--dash-green));
   color: #fff;
   padding: 9px 32px;
   font-size: 12px;
@@ -921,7 +948,7 @@ body.dashboard-page[data-font-theme="modern"] {
    5. OVERVIEW SECTION (HERO + KPIS + QUICK CARDS)
    ========================================================== */
 .dash-welcome-banner {
-  background: linear-gradient(135deg, #ffffff 0%, #f6f8f5 100%);
+  background: linear-gradient(135deg, var(--dash-surface), var(--dash-bg));
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-radius-lg);
   padding: 30px 34px;
@@ -994,19 +1021,19 @@ body.dashboard-page[data-font-theme="modern"] {
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  background: rgba(46, 125, 50, 0.1);
-  color: #2e7d32;
+  background: var(--dash-green-light);
+  color: var(--dash-green-dark);
   border-radius: 20px;
   font-size: 12px;
   font-weight: 700;
-  border: 1px solid rgba(46, 125, 50, 0.2);
+  border: 1px solid rgba(82, 110, 89, 0.2);
 }
 
 .verified-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #2e7d32;
+  background: var(--dash-green);
 }
 
 /* KPI Statistics Grid */
@@ -1125,6 +1152,14 @@ body.dashboard-page[data-font-theme="modern"] {
   transition: all 0.2s ease;
   cursor: pointer;
   box-shadow: var(--dash-shadow-sm);
+}
+
+.quick-card:focus-visible,
+.kpi-card:focus-visible,
+.user-menu-pill:focus-visible,
+.sidebar-user-card:focus-visible {
+  outline: 2px solid var(--dash-terracotta);
+  outline-offset: 3px;
 }
 
 .quick-card:hover {
@@ -2075,7 +2110,7 @@ body.dashboard-page[data-font-theme="modern"] {
   bottom: 0;
   left: 0;
   right: 0;
-  height: var(--dash-bottomnav-height);
+  height: calc(var(--dash-bottomnav-height) + env(safe-area-inset-bottom, 0px));
   background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -2134,6 +2169,52 @@ body.dashboard-page[data-font-theme="modern"] {
 .mobile-nav-btn.is-active .mobile-nav-label {
   color: var(--dash-green-dark);
   font-weight: 800;
+}
+
+/* ==========================================================
+   LARGE & ULTRAWIDE DESKTOP DISPLAYS (1440px, 1800px, 2560px+)
+   ========================================================== */
+@media (min-width: 1440px) {
+  .dash-main-container {
+    max-width: 1420px;
+    padding: 36px 42px 70px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .dash-main-container {
+    max-width: 1680px;
+    padding: 40px 52px 80px;
+  }
+  .dash-kpi-grid {
+    gap: 20px;
+  }
+  .kpi-card {
+    padding: 24px 20px;
+  }
+  .kpi-number {
+    font-size: 34px;
+  }
+  .dash-quick-cards-grid {
+    gap: 18px;
+  }
+  .quick-card {
+    padding: 22px 20px;
+  }
+}
+
+@media (min-width: 2560px) {
+  .dash-main-container {
+    max-width: 2160px;
+    padding: 48px 64px 100px;
+  }
+  .dash-kpi-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .dash-overview-columns {
+    grid-template-columns: 1.6fr 1.1fr;
+    gap: 32px;
+  }
 }
 
 /* ==========================================================
@@ -2258,7 +2339,7 @@ body.dashboard-page[data-font-theme="modern"] {
     font-size: 10.5px;
   }
 
-  /* Two-row header on mobile */
+  /* Keep the brand and account actions together; search gets its own row. */
   .dashboard-header {
     height: auto;
     min-height: 52px;
@@ -2272,8 +2353,8 @@ body.dashboard-page[data-font-theme="modern"] {
     order: 1;
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex: 1 1 auto;
+    gap: 8px;
+    flex: 0 1 auto;
     min-width: 0;
   }
 
@@ -2317,7 +2398,7 @@ body.dashboard-page[data-font-theme="modern"] {
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
   }
 
@@ -2643,6 +2724,19 @@ body.dashboard-page[data-font-theme="modern"] {
 }
 
 @media (max-width: 480px) {
+  .dashboard-header {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .mobile-header-brand {
+    gap: 0;
+  }
+
+  .mobile-header-title {
+    display: none;
+  }
+
   .dash-kpi-grid {
     gap: 8px;
   }
@@ -2669,7 +2763,9 @@ body.dashboard-page[data-font-theme="modern"] {
   }
 
   .quick-card p {
-    display: none;
+    display: block;
+    font-size: 10.5px;
+    line-height: 1.45;
   }
 
   .slide-action-link {
@@ -2746,7 +2842,7 @@ body.dashboard-page[data-font-theme="modern"] {
   }
 
   .dash-welcome-banner {
-    background: linear-gradient(135deg, #ffffff 0%, #f6f8f5 100%) !important;
+    background: linear-gradient(135deg, var(--dash-surface), var(--dash-bg)) !important;
     border-color: var(--dash-line, #dedfd6) !important;
   }
 

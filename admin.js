@@ -1913,3 +1913,20 @@ document.addEventListener("DOMContentLoaded", () => {
   checkSession();
 });
 
+// Typography Theme Cycler: cycles through Default, Editorial, Classic, and Modern every 30 seconds
+if (!window._slpsFontThemeCyclerStarted) {
+  window._slpsFontThemeCyclerStarted = true;
+  const fontThemes = ["default", "editorial", "classic", "modern"];
+  let activeFontTheme = 0;
+
+  window._fontThemeTimer = window.setInterval(() => {
+    activeFontTheme = (activeFontTheme + 1) % fontThemes.length;
+    const nextTheme = fontThemes[activeFontTheme];
+    if (nextTheme === "default") {
+      document.body.removeAttribute("data-font-theme");
+    } else {
+      document.body.dataset.fontTheme = nextTheme;
+    }
+  }, 30000);
+}
+
