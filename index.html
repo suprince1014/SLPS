@@ -1,378 +1,203 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
-    <meta name="supported-color-schemes" content="light" />
-    <meta
-      name="description"
-      content="Saurashtra Leuva Patel Samaj Vapi — serving our community and preserving culture since 2007."
-    />
-    <meta name="theme-color" content="#f8f7f2" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f7f2" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#f8f7f2" />
-    <title>SLPS VAPI</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Lora:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Manrope:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="styles.css" />
-    <script src="script.js" defer></script>
-    <script src="site-ui.js" defer></script>
-    <script type="module" src="auth.js"></script>
-  </head>
-  <body>
-    <header class="site-header">
-      <a class="brand" href="#home" aria-label="SLPS Vapi home">
-        <span class="brand-mark" aria-hidden="true">
-          <img class="brand-logo" src="assets/logo.webp" alt="" />
-        </span>
-        <span class="brand-copy">
-          <strong>SLPS VAPI</strong>
-          <small>Saurashtra Leuva Patel Samaj</small>
-        </span>
-      </a>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SLPS VAPI DESKTOP</title>
+  <link rel="icon" type="image/webp" href="assets/logo.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css?v=3" />
+  <!-- QR Code generator for Digital Member ID -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">
-        <span></span><span></span><span></span>
-      </button>
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-content" class="modal-card"></div>
+  </div>
 
-      <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
-        <a href="#about">About</a>
-        <a href="#work">Our work</a>
-        <a href="#community">Community</a>
-        <a href="#leadership">Leadership</a>
-        <a href="#contact">Contact</a>
-        <button class="button button-small button-outline" type="button" data-open-auth>Member login</button>
+  <!-- Auth View (Shown when not signed in and not in guest mode) -->
+  <div id="auth-shell" class="auth-shell hidden">
+    <div class="auth-left">
+      <div class="auth-brand">
+        <img src="assets/logo.webp" alt="SLPS Vapi Logo" class="auth-logo" />
+        <div>
+          <h1>Saurashtra Leuva Patel Samaj</h1>
+          <p class="auth-subtitle">Vapi Community Portal</p>
+        </div>
+      </div>
+
+      <div class="auth-features">
+        <div class="auth-feature-item">
+          <span class="feature-dot"></span>
+          <div>
+            <strong>Live Community Data</strong>
+            <p>Real-time members directory, notices, events, businesses, jobs, and matrimonial profiles.</p>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <span class="feature-dot"></span>
+          <div>
+            <strong>Digital Member ID &amp; Family Tree</strong>
+            <p>Access your scannable QR pass, manage family profiles, and update your personal details.</p>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <span class="feature-dot"></span>
+          <div>
+            <strong>Same Login as Mobile App</strong>
+            <p>Sign in with your 10-digit mobile + password (or DOB DDMMYYYY), SMS OTP, or Family ID.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-footer-note">
+        Need help? Contact SLPS Administration:
+        <a href="https://wa.me/919408191506" target="_blank" rel="noopener noreferrer" class="whatsapp-link">
+          +91 9408191506 (WhatsApp)
+        </a>
+      </div>
+    </div>
+
+    <div class="auth-right">
+      <div class="auth-card">
+        <div class="auth-card-header">
+          <h2 id="auth-title">Welcome Back</h2>
+          <p id="auth-desc">Sign in to access your SLPS Vapi desktop dashboard</p>
+        </div>
+
+        <div class="auth-tabs" id="auth-tabs">
+          <button type="button" class="auth-tab active" data-auth-mode="password">Password</button>
+          <button type="button" class="auth-tab" data-auth-mode="otp">SMS OTP</button>
+          <button type="button" class="auth-tab" data-auth-mode="family">Family ID</button>
+          <button type="button" class="auth-tab" data-auth-mode="register">Register</button>
+        </div>
+
+        <div id="auth-form-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Desktop App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <img src="assets/logo.webp" alt="SLPS Logo" class="sidebar-logo" />
+          <div class="brand-text">
+            <span class="brand-title">SLPS VAPI DESKTOP</span>
+            <span class="brand-sub">Community Portal</span>
+          </div>
+        </div>
+        <button type="button" id="btn-sidebar-close" class="icon-btn mobile-only" title="Close menu">✕</button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-label">Main</div>
+          <button type="button" class="nav-item active" data-route="dashboard">
+            <span class="nav-icon">📊</span><span>Overview</span>
+          </button>
+          <button type="button" class="nav-item" data-route="members">
+            <span class="nav-icon">👥</span><span>Members</span>
+          </button>
+          <button type="button" class="nav-item" data-route="approvals">
+            <span class="nav-icon">✅</span><span>Approvals</span>
+            <span id="nav-approvals-badge" class="nav-badge hidden">0</span>
+          </button>
+          <button type="button" class="nav-item" data-route="trustees">
+            <span class="nav-icon">🏛️</span><span>Trustees</span>
+          </button>
+          <button type="button" class="nav-item" data-route="events">
+            <span class="nav-icon">📅</span><span>Events</span>
+          </button>
+          <button type="button" class="nav-item" data-route="notices">
+            <span class="nav-icon">📢</span><span>Notice Board</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Directories</div>
+          <button type="button" class="nav-item" data-route="businesses">
+            <span class="nav-icon">💼</span><span>Business</span>
+          </button>
+          <button type="button" class="nav-item" data-route="jobs">
+            <span class="nav-icon">🧑‍💻</span><span>Jobs</span>
+          </button>
+          <button type="button" class="nav-item" data-route="matrimonial">
+            <span class="nav-icon">💍</span><span>Matrimonial</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Social &amp; Media</div>
+          <button type="button" class="nav-item" data-route="samaj_social_feed">
+            <span class="nav-icon">📰</span><span>Samaj Social Feed</span>
+          </button>
+          <button type="button" class="nav-item" data-route="social_media">
+            <span class="nav-icon">🌐</span><span>Social Media</span>
+          </button>
+          <button type="button" class="nav-item" data-route="manage_ads">
+            <span class="nav-icon">🖼️</span><span>Manage Ads</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">System</div>
+          <button type="button" class="nav-item hidden" id="nav-item-logs" data-route="logs">
+            <span class="nav-icon">🛡️</span><span>Logs</span>
+          </button>
+          <button type="button" class="nav-item" data-route="settings">
+            <span class="nav-icon">⚙️</span><span>Settings</span>
+          </button>
+        </div>
       </nav>
-    </header>
 
-    <main>
-      <section class="hero" id="home" aria-label="Welcome to SLPS Vapi">
-        <div class="hero-background" aria-hidden="true">
-          <div class="hero-background-layer"></div>
-          <div class="hero-background-layer"></div>
-        </div>
-        <div class="hero-copy">
-          <p class="eyebrow"><span></span> Saurashtra Leuva Patel Samaj · Vapi</p>
-          <h1 id="hero-title">A community that<br /><em>grows together.</em></h1>
-          <p class="hero-description" id="hero-description">
-            Celebrating our roots, supporting one another, and building a brighter future for every generation.
-          </p>
-          <div class="hero-proof">
-            <div class="proof-seal" aria-hidden="true">SLPS</div>
-            <p><strong>Rooted in Vapi since 2007</strong><br />A place to connect, contribute and belong.</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="intro section-wrap" id="about">
-        <div class="section-label"><span>01</span> A little about us</div>
-        <div class="intro-content">
-          <h2>Honouring our heritage.<br /><em>Empowering our people.</em></h2>
-          <div class="intro-text">
-            <p>
-              Saurashtra Leuva Patel Samaj (SLPS) Vapi is a community organization and social institution established in 2007. We bring people together to preserve Indian culture and heritage, support education and philanthropy, and stand alongside members of our community who need a helping hand.
-            </p>
-            <a class="inline-link" href="#work">Get to know our work <span aria-hidden="true">↗</span></a>
-          </div>
-        </div>
-        <div class="values-strip">
-          <div><span class="value-icon">01</span><span><strong>Culture & heritage</strong><small>Keeping traditions alive across generations.</small></span></div>
-          <div><span class="value-icon">02</span><span><strong>Education & opportunity</strong><small>Encouraging learning and helping people thrive.</small></span></div>
-          <div><span class="value-icon">03</span><span><strong>Care & philanthropy</strong><small>Supporting those in our community who need it.</small></span></div>
-        </div>
-      </section>
-
-      <section class="work-section" id="work">
-        <div class="section-wrap">
-          <div class="section-heading">
-            <div>
-              <div class="section-label"><span>02</span> What brings us together</div>
-              <h2>Many ways to <em>make a difference.</em></h2>
-            </div>
-            <p>Our Samaj is built on small acts of service, shared experiences and the strength of people showing up for one another.</p>
-          </div>
-          <div class="work-grid">
-            <article class="work-card work-card-feature">
-              <div class="card-icon" aria-hidden="true">
-                <svg viewBox="0 0 40 40" fill="none"><path d="M20 34s-13-7.5-13-17a7 7 0 0 1 13-3.5A7 7 0 0 1 33 17c0 9.5-13 17-13 17Z" /><path d="M13 21h5l2-4 3 8 2-4h3" /></svg>
-              </div>
-              <span class="card-index">01 / SERVICE</span>
-              <h3>Here for each other</h3>
-              <p>We work to support disadvantaged members of the Leuva Patel community with care, dignity and a spirit of giving.</p>
-              <span class="card-decoration" aria-hidden="true">S</span>
-            </article>
-            <article class="work-card">
-              <div class="card-icon" aria-hidden="true">
-                <svg viewBox="0 0 40 40" fill="none"><path d="M8 32V13l12-7 12 7v19H8Z" /><path d="M15 32V21h10v11M13 15h.01M20 15h.01M27 15h.01" /></svg>
-              </div>
-              <span class="card-index">02 / HERITAGE</span>
-              <h3>Culture, shared</h3>
-              <p>Community gatherings and cultural events keep our traditions close and create memories across generations.</p>
-            </article>
-            <article class="work-card">
-              <div class="card-icon" aria-hidden="true">
-                <svg viewBox="0 0 40 40" fill="none"><path d="M7 32h26M10 32V17l10-7 10 7v15M16 32V22h8v10M6 17l14-10 14 10" /><path d="M18 16h4" /></svg>
-              </div>
-              <span class="card-index">03 / COMMUNITY</span>
-              <h3>A space to belong</h3>
-              <p>Our community spaces bring people together for meaningful occasions, connection and celebration.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="community-section section-wrap" id="community">
-        <div class="community-art" aria-hidden="true">
-          <div class="community-orbit orbit-one"></div>
-          <div class="community-orbit orbit-two"></div>
-          <div class="community-center"><span>સાથ</span><small>TOGETHER</small></div>
-          <span class="orbit-tag tag-top">Culture</span>
-          <span class="orbit-tag tag-right">Education</span>
-          <span class="orbit-tag tag-bottom">Service</span>
-          <span class="orbit-tag tag-left">Community</span>
-        </div>
-        <div class="community-copy">
-          <div class="section-label"><span>03</span> More than a place</div>
-          <h2>Good things happen<br />when we <em>come together.</em></h2>
-          <p>From cultural celebrations to everyday acts of support, every gathering is an opportunity to strengthen the bonds that make a community feel like family.</p>
-          <a class="button button-primary" href="#contact">Connect with SLPS <span aria-hidden="true">↗</span></a>
-        </div>
-      </section>
-
-      <section class="leadership-section" id="leadership">
-        <div class="section-wrap">
-          <div class="leadership-heading">
-            <div class="section-label"><span>04</span> Guided by service</div>
-            <h2>Leadership with<br /><em>community at heart.</em></h2>
-            <p>Our trustees and volunteers help carry forward the Samaj's purpose. Get in touch with us to connect with the current leadership team.</p>
-            <a class="inline-link" href="mailto:slpsvapi@gmail.com">Contact the Samaj <span aria-hidden="true">↗</span></a>
-          </div>
-          <article class="trustee-profile">
-            <img class="trustee-photo" src="assets/kanudesai.webp" alt="Shri Kanubhai Desai" />
-            <div class="trustee-info">
-              <div class="section-label"><span>TRUSTEE</span> Public service</div>
-              <h3>Shri Kanubhai<br /><em>Desai</em></h3>
-              <p>Shri Kanubhai Mohanlal Desai represents Pardi in the Gujarat Legislative Assembly and has served in the state cabinet, including responsibilities for Finance, Energy and Petrochemicals.</p>
-              <div class="trustee-roles">
-                <span>Finance Minister, Gujarat</span>
-                <span>MLA, Pardi</span>
-              </div>
-              <a class="trustee-source" href="https://en.wikipedia.org/wiki/Kanubhai_Desai" target="_blank" rel="noopener noreferrer">Read more about his public service <span aria-hidden="true">↗</span></a>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="contact-section section-wrap" id="contact">
-        <div class="contact-heading">
-          <div class="section-label"><span>05</span> We'd love to hear from you</div>
-          <h2>Let's stay<br /><em>connected.</em></h2>
-          <p>Whether you have a question, want to learn more, or simply want to say hello, our doors are open.</p>
-        </div>
-        <div class="contact-details">
-          <a class="contact-item" href="tel:+916356555500">
-            <span class="contact-icon" aria-hidden="true">↗</span>
-            <span><small>Call us</small><strong>+91 63565 55500</strong></span>
-            <span class="contact-arrow" aria-hidden="true">→</span>
-          </a>
-          <a class="contact-item" href="mailto:slpsvapi@gmail.com">
-            <span class="contact-icon" aria-hidden="true">@</span>
-            <span><small>Email us</small><strong>slpsvapi@gmail.com</strong></span>
-            <span class="contact-arrow" aria-hidden="true">→</span>
-          </a>
-          <div class="contact-item address-item">
-            <span class="contact-icon" aria-hidden="true">⌖</span>
-            <span><small>Find us</small><strong>Near Shreenathji Park,<br />Vapi, Gujarat – 396191</strong></span>
-          </div>
-          <button class="button button-primary contact-join" type="button" data-open-auth>Join our community <span aria-hidden="true">↗</span></button>
-        </div>
-      </section>
-    </main>
-
-    <a
-      class="whatsapp-cta"
-      href="https://wa.me/916356555500?text=Hello%2C%20I%27d%20like%20to%20know%20more%20about%20SLPS%20Vapi."
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Chat with SLPS Vapi on WhatsApp"
-      title="Chat on WhatsApp"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M20.52 3.48A11.85 11.85 0 0 0 12.08 0C5.5 0 .14 5.36.14 11.94c0 2.1.55 4.15 1.6 5.96L.05 24l6.25-1.64a11.9 11.9 0 0 0 5.78 1.47h.01c6.58 0 11.94-5.36 11.94-11.94a11.86 11.86 0 0 0-3.51-8.41ZM12.09 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.71.97.99-3.62-.23-.37a9.88 9.88 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.9-9.89a9.82 9.82 0 0 1 7 2.9 9.82 9.82 0 0 1 2.89 7c0 5.46-4.44 9.9-9.93 9.9Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.03-.53-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.38-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.09 4.48.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.08-.13-.27-.2-.57-.35Z" />
-      </svg>
-    </a>
-
-    <footer class="site-footer">
-      <div class="footer-inner section-wrap">
-        <a class="brand footer-brand" href="#home">
-          <span class="brand-mark" aria-hidden="true">
-            <img class="brand-logo" src="assets/logo.webp" alt="" />
-          </span>
-          <span class="brand-copy"><strong>SLPS VAPI</strong><small>Saurashtra Leuva Patel Samaj</small></span>
-        </a>
-        <p class="footer-tagline">Rooted in heritage. Growing together.</p>
-        <div class="footer-meta">
-          <a class="footer-policy" href="privacy-policy.html">Terms &amp; Policies</a>
-          <a class="footer-policy" href="admin.html">Admin Portal</a>
-          <span class="footer-copy">© <span id="current-year"></span> SLPS Vapi</span>
-        </div>
+      <div class="sidebar-footer" style="border-top:1px solid var(--line);padding:10px 16px;">
+        <div class="footer-member-id" id="sidebar-app-version" style="font-weight:600;">Version: Loading...</div>
       </div>
-    </footer>
+    </aside>
 
-    <dialog class="auth-dialog" aria-labelledby="auth-title">
-      <button class="dialog-close" type="button" aria-label="Close dialog">×</button>
-      <div class="section-label"><span>SLPS VAPI</span> Member community</div>
-      <h2 id="auth-title">Welcome <em>back.</em></h2>
-      <p class="auth-description" id="auth-description">Sign in or create your member account using your mobile number.</p>
-      <div class="auth-tabs" role="tablist" aria-label="Member options">
-        <button class="auth-tab is-active" type="button" role="tab" aria-selected="true" data-auth-mode="login">Member login</button>
-        <button class="auth-tab" type="button" role="tab" aria-selected="false" data-auth-mode="register">Register</button>
-      </div>
-
-      <div class="demo-auth-banner" id="demo-banner-login">
-        <div class="demo-auth-badge">
-          <span class="demo-dot"></span>
-          <span>DEMO CREDENTIALS</span>
-        </div>
-        <div class="demo-auth-info">
-          <span>Registered Mobile: <strong>+91 94081 91506</strong> &bull; OTP: <strong>123456</strong></span>
-        </div>
-        <button type="button" class="demo-chip-button" id="demo-fill-login">
-          ⚡ 1-Click Auto Fill
-        </button>
-      </div>
-
-      <div class="demo-auth-banner" id="demo-banner-register" hidden>
-        <div class="demo-auth-badge">
-          <span class="demo-dot"></span>
-          <span>QUICK DEMO REGISTRATION</span>
-        </div>
-        <div class="demo-auth-info">
-          <span>Test registration with pre-filled Suprince Kakadiya member details</span>
-        </div>
-        <button type="button" class="demo-chip-button" id="demo-fill-register">
-          ⚡ Pre-fill Sample Member
-        </button>
-      </div>
-
-      <form class="auth-form registration-form" id="registration-form" novalidate>
-        <div class="registration-fields">
-          <div class="name-fields">
-            <div class="form-field">
-              <label for="member-first-name">First name</label>
-              <input id="member-first-name" name="firstName" type="text" autocomplete="given-name" maxlength="80" required />
-            </div>
-            <div class="form-field">
-              <label for="member-middle-name">Middle name <span>(optional)</span></label>
-              <input id="member-middle-name" name="middleName" type="text" autocomplete="additional-name" maxlength="80" />
-            </div>
-            <div class="form-field">
-              <label for="member-last-name">Last name</label>
-              <input id="member-last-name" name="lastName" type="text" autocomplete="family-name" maxlength="80" required />
-            </div>
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-sidebar-open" class="icon-btn mobile-only" title="Open menu">☰</button>
+          <div>
+            <h1 id="page-title" class="page-title">Dashboard</h1>
+            <p id="page-subtitle" class="page-subtitle">Live community overview</p>
           </div>
-          <div class="form-field phone-field">
-            <label for="member-phone">Mobile number</label>
-            <input id="member-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 94081 91506" maxlength="20" required />
-            <small>Enter your number with country code.</small>
-          </div>
-          <div class="form-field">
-            <label for="member-email">Email address</label>
-            <input id="member-email" name="email" type="email" autocomplete="email" maxlength="254" required />
-          </div>
-          <div class="form-field">
-            <label for="member-dob">Date of birth</label>
-            <input id="member-dob" name="dateOfBirth" type="date" autocomplete="bday" required />
-          </div>
-          <fieldset class="gender-field">
-            <legend>Gender</legend>
-            <div class="gender-options">
-              <label><input type="radio" name="gender" value="female" required /> Female</label>
-              <label><input type="radio" name="gender" value="male" /> Male</label>
-              <label><input type="radio" name="gender" value="non_binary" /> Non-binary</label>
-              <label><input type="radio" name="gender" value="prefer_not_to_say" /> Prefer not to say</label>
-            </div>
-          </fieldset>
-          <button class="button button-primary auth-submit" id="send-otp" type="submit">Continue to phone verification <span aria-hidden="true">↗</span></button>
-        </div>
-      </form>
-      <form class="auth-form login-form" id="login-form" hidden novalidate>
-        <div class="form-field phone-field">
-          <label for="login-phone">Mobile number</label>
-          <input id="login-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 94081 91506" maxlength="20" required />
-          <small>Enter the mobile number used for your membership.</small>
-        </div>
-        <button class="button button-primary auth-submit" type="submit">Send sign-in code <span aria-hidden="true">↗</span></button>
-      </form>
-      <form class="auth-form otp-form" id="otp-form" hidden novalidate>
-        <!-- Demo OTP Quick Verification Box -->
-        <div class="demo-otp-card" id="demo-otp-card">
-          <div class="demo-otp-card-top">
-            <div class="demo-badge-pill">
-              <span class="demo-live-dot"></span>
-              <span>DEMO OTP ACTIVE</span>
-            </div>
-            <span class="demo-otp-expiry">Expires in 10 min</span>
-          </div>
-          <div class="demo-otp-code-row">
-            <div class="demo-otp-display">
-              <span class="demo-otp-label-small">YOUR TEST CODE</span>
-              <span class="demo-otp-digits" id="demo-active-otp">123456</span>
-            </div>
-            <button type="button" class="demo-autofill-btn" id="demo-autofill-otp" aria-label="Auto-fill demo code">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>Auto-fill OTP</span>
-            </button>
-          </div>
-          <p class="demo-otp-note">Click "Auto-fill OTP" or type either the code above or standard demo code <strong>123456</strong>.</p>
         </div>
 
-        <div class="form-field otp-input-wrapper">
-          <label for="otp-code">Enter 6-digit verification code</label>
-          <input id="otp-code" name="token" class="otp-number-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="• • • • • •" required />
-          <small id="otp-sent-message">We sent a verification code to your mobile number.</small>
-        </div>
-        <button class="button button-primary auth-submit" id="verify-otp" type="submit">Verify &amp; Continue <span aria-hidden="true">↗</span></button>
-        <div class="otp-actions">
-          <button class="text-button" id="resend-otp" type="button" disabled>Resend code in 60s</button>
-          <button class="text-button" id="change-phone" type="button">Change number</button>
-        </div>
-      </form>
-      <section class="auth-success" id="auth-success" aria-live="polite" hidden>
-        <div class="success-icon-wrap" aria-hidden="true">
-          <div class="success-ring-glow"></div>
-          <div class="success-ring-pulse"></div>
-          <div class="success-check-circle">
-            <svg class="success-svg" viewBox="0 0 52 52">
-              <circle class="success-svg-circle" cx="26" cy="26" r="23" fill="none" />
-              <path class="success-svg-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
-            </svg>
+        <div class="topbar-right">
+          <div class="global-search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="search" id="global-search" class="global-search" placeholder="Search members, businesses, jobs, notices..." />
           </div>
+          <button type="button" id="btn-refresh" class="btn btn-secondary btn-sm" title="Sync latest data from server">
+            ↻ Refresh
+          </button>
+          <button type="button" id="btn-theme-toggle" class="icon-btn" title="Toggle Light/Dark theme">
+            🌙
+          </button>
+          <button type="button" id="btn-auth-action" class="btn btn-primary btn-sm">
+            Sign Out
+          </button>
         </div>
-        <h3 id="auth-success-title">Verified Successfully!</h3>
-        <p id="auth-success-desc">Welcome to SLPS Vapi. Your mobile number has been authenticated.</p>
-        <div class="redirect-countdown-card">
-          <div class="redirect-text">
-            <span>Redirecting to your dashboard…</span>
-            <span class="redirect-spinner"></span>
-          </div>
-          <div class="redirect-bar-track">
-            <div class="redirect-bar-fill" id="redirect-bar-fill"></div>
-          </div>
-        </div>
-        <a class="button button-primary auth-submit redirect-button" id="go-dashboard-btn" href="dashboard.html">
-          Go to dashboard now <span aria-hidden="true">↗</span>
-        </a>
-      </section>
-      <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
-      <a class="auth-email" href="mailto:slpsvapi@gmail.com?subject=SLPS%20Vapi%20membership">Need help? Contact slpsvapi@gmail.com</a>
-    </dialog>
-    <div class="dialog-backdrop"></div>
-    <div class="sr-only" aria-live="polite" id="carousel-announcement"></div>
-  </body>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <!-- Dynamic route content injected here -->
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
 </html>
