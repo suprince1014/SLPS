@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A3682" />
   <title>SLPS VAPI DESKTOP</title>
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/webp" href="assets/logo.webp" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -73,6 +76,11 @@
         </div>
 
         <div id="auth-form-container"></div>
+        <div style="margin-top: 14px; text-align: center;">
+          <button type="button" id="btn-install-app-auth" class="btn btn-secondary btn-sm hidden" title="Install SLPS Vapi Desktop onto your laptop screen">
+            ⬇ Install Desktop App
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -189,6 +197,9 @@
             <span class="search-icon">🔍</span>
             <input type="search" id="global-search" class="global-search" placeholder="Search members, businesses, jobs, notices..." />
           </div>
+          <button type="button" id="btn-install-app" class="btn btn-secondary btn-sm hidden" title="Install SLPS Vapi Desktop onto your laptop screen">
+            ⬇ Install App
+          </button>
           <button type="button" id="btn-refresh" class="btn btn-secondary btn-sm" title="Sync latest data from server">
             ↻ Refresh
           </button>

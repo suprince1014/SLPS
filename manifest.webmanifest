@@ -1,0 +1,25 @@
+{
+  "name": "SLPS Vapi Desktop",
+  "short_name": "SLPS Vapi",
+  "description": "Saurashtra Leuva Patel Samaj (SLPS) Vapi Desktop Portal",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#03122E",
+  "theme_color": "#0A3682",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

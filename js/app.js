@@ -261,10 +261,53 @@ function bindGlobalEvents() {
   });
 }
 
+let deferredInstallPrompt = null;
+
+function setupPwaInstall() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  const installBtns = [
+    document.getElementById('btn-install-app'),
+    document.getElementById('btn-install-app-auth'),
+  ].filter(Boolean);
+
+  const toggleInstallButtons = (visible) => {
+    installBtns.forEach((btn) => btn.classList.toggle('hidden', !visible));
+  };
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    toggleInstallButtons(true);
+  });
+
+  installBtns.forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      toggleInstallButtons(false);
+      if (outcome === 'accepted') {
+        showToast('Installing SLPS Vapi Desktop...', 'success');
+      }
+    });
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    toggleInstallButtons(false);
+    showToast('SLPS Vapi Desktop installed on your laptop!', 'success');
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   loadSavedSession();
   bindGlobalEvents();
+  setupPwaInstall();
 
   if (store.user) {
     enterApp();
