@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/app.css?v=3" />
+  <link rel="stylesheet" href="css/app.css?v=4" />
   <!-- QR Code generator for Digital Member ID -->
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
 </head>
 <body>
   <!-- Toast Container -->
@@ -21,65 +21,74 @@
     <div id="modal-content" class="modal-card"></div>
   </div>
 
-  <!-- Auth View (Shown when not signed in and not in guest mode) -->
+  <!-- Auth View (Admin Login) -->
   <div id="auth-shell" class="auth-shell hidden">
-    <div class="auth-left">
-      <div class="auth-brand">
-        <img src="assets/logo.webp" alt="SLPS Vapi Logo" class="auth-logo" />
-        <div>
-          <h1>Saurashtra Leuva Patel Samaj</h1>
-          <p class="auth-subtitle">Vapi Community Portal</p>
-        </div>
-      </div>
+    <!-- Blurred Background Illustration -->
+    <div class="auth-bg-illustration" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#03122E" />
+            <stop offset="50%" stop-color="#0A3682" />
+            <stop offset="100%" stop-color="#041942" />
+          </linearGradient>
+          <radialGradient id="glow1" cx="25%" cy="30%" r="45%">
+            <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.75" />
+            <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="glow2" cx="80%" cy="75%" r="50%">
+            <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="#0B3B8C" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="glowGold" cx="55%" cy="20%" r="35%">
+            <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="1440" height="900" fill="url(#bgGrad)" />
+        <rect width="1440" height="900" fill="url(#glow1)" />
+        <rect width="1440" height="900" fill="url(#glow2)" />
+        <rect width="1440" height="900" fill="url(#glowGold)" />
+        <!-- Abstract Samaj Arch & Community Geometry -->
+        <circle cx="280" cy="450" r="260" fill="#2563EB" fill-opacity="0.28" />
+        <circle cx="1140" cy="360" r="300" fill="#38BDF8" fill-opacity="0.2" />
+        <path d="M0 720 Q360 540 720 680 T1440 620 L1440 900 L0 900 Z" fill="#072761" fill-opacity="0.7" />
+        <path d="M0 780 Q420 660 880 760 T1440 720 L1440 900 L0 900 Z" fill="#1D5FD6" fill-opacity="0.35" />
+      </svg>
+    </div>
 
-      <div class="auth-features">
-        <div class="auth-feature-item">
-          <span class="feature-dot"></span>
-          <div>
-            <strong>Live Community Data</strong>
-            <p>Real-time members directory, notices, events, businesses, jobs, and matrimonial profiles.</p>
-          </div>
-        </div>
-        <div class="auth-feature-item">
-          <span class="feature-dot"></span>
-          <div>
-            <strong>Digital Member ID &amp; Family Tree</strong>
-            <p>Access your scannable QR pass, manage family profiles, and update your personal details.</p>
-          </div>
-        </div>
-        <div class="auth-feature-item">
-          <span class="feature-dot"></span>
-          <div>
-            <strong>Same Login as Mobile App</strong>
-            <p>Sign in with your 10-digit mobile + password (or DOB DDMMYYYY), SMS OTP, or Family ID.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="auth-footer-note">
-        Need help? Contact SLPS Administration:
-        <a href="https://wa.me/919408191506" target="_blank" rel="noopener noreferrer" class="whatsapp-link">
-          +91 9408191506 (WhatsApp)
-        </a>
+    <div class="auth-left-brand">
+      <img src="assets/logo.webp" alt="SLPS Vapi Logo" class="auth-logo" />
+      <div class="auth-brand-text">
+        <h1>Saurashtra Leuva Patel Samaj</h1>
+        <p class="auth-subtitle">Vapi • Admin Portal</p>
       </div>
     </div>
 
     <div class="auth-right">
       <div class="auth-card">
         <div class="auth-card-header">
-          <h2 id="auth-title">Welcome Back</h2>
-          <p id="auth-desc">Sign in to access your SLPS Vapi desktop dashboard</p>
-        </div>
-
-        <div class="auth-tabs" id="auth-tabs">
-          <button type="button" class="auth-tab active" data-auth-mode="password">Password</button>
-          <button type="button" class="auth-tab" data-auth-mode="otp">SMS OTP</button>
-          <button type="button" class="auth-tab" data-auth-mode="family">Family ID</button>
-          <button type="button" class="auth-tab" data-auth-mode="register">Register</button>
+          <h2 id="auth-title">Admin Sign In</h2>
+          <p id="auth-desc">Sign in with your Chief Admin credentials to access the dashboard</p>
         </div>
 
         <div id="auth-form-container"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Confirmation Splash Overlay -->
+  <div id="auth-splash-overlay" class="auth-splash-overlay hidden" aria-live="polite">
+    <div class="auth-splash-content">
+      <div class="splash-check-wrap">
+        <svg class="splash-check-svg" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="splash-check-bg" cx="40" cy="40" r="36" />
+          <circle class="splash-check-circle" cx="40" cy="40" r="36" />
+          <path class="splash-check-tick" d="M24 41.5L34.5 52L56 29.5" />
+        </svg>
+      </div>
+      <h2 class="splash-title">Authentication Confirmed</h2>
+      <p class="splash-subtitle" id="splash-subtitle">Entering SLPS Admin Dashboard...</p>
     </div>
   </div>
 

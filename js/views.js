@@ -62,6 +62,35 @@ function buildFamilyQrPayload(f, headMember) {
   );
 }
 
+function renderQrToCanvas(canvas, qrData, size = 210) {
+  if (!canvas) return false;
+  if (typeof window.qrcode === 'function') {
+    const qr = window.qrcode(0, 'M');
+    qr.addData(qrData);
+    qr.make();
+    const count = qr.getModuleCount();
+    const quiet = 2;
+    const total = count + quiet * 2;
+    const scale = Math.max(2, Math.floor(size / total));
+    const finalSize = total * scale;
+    canvas.width = finalSize;
+    canvas.height = finalSize;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, finalSize, finalSize);
+    ctx.fillStyle = '#0D2246';
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+        }
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
 function openQrPassModal(title, qrData, subtitleLines, filePrefix) {
   openModal(
     title,
@@ -70,8 +99,8 @@ function openQrPassModal(title, qrData, subtitleLines, filePrefix) {
       <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;color:var(--primary);text-transform:uppercase;">
         SLPS VAPI • DIGITAL ID
       </div>
-      <div class="qr-frame" style="border:1px solid var(--line);">
-        <canvas id="member-qr-canvas" width="210" height="210"></canvas>
+      <div class="qr-frame" id="member-qr-frame" style="border:1px solid var(--line);background:#ffffff;padding:12px;border-radius:12px;">
+        <canvas id="member-qr-canvas" width="210" height="210" style="display:block;width:210px;height:210px;"></canvas>
       </div>
       <div class="entity-meta" style="display:grid;gap:4px;">
         ${subtitleLines.map((line) => `<div>${line}</div>`).join('')}
@@ -80,12 +109,17 @@ function openQrPassModal(title, qrData, subtitleLines, filePrefix) {
     </div>`
   );
   const canvas = document.getElementById('member-qr-canvas');
-  if (canvas && window.QRCode) {
-    window.QRCode.toCanvas(canvas, qrData, {
-      width: 210,
-      margin: 1,
-      color: { dark: '#0D2246', light: '#FFFFFF' },
-    });
+  const drewCanvas = renderQrToCanvas(canvas, qrData, 210);
+  if (!drewCanvas) {
+    const frame = document.getElementById('member-qr-frame');
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=210x210&color=0D2246&data=${encodeURIComponent(qrData)}`;
+    if (frame) {
+      frame.innerHTML = `<img id="member-qr-img" src="${qrUrl}" alt="QR Code" style="display:block;width:210px;height:210px;" />`;
+    }
+    document.getElementById('btn-dl-member-qr').onclick = () => {
+      window.open(qrUrl, '_blank', 'noopener,noreferrer');
+    };
+  } else {
     document.getElementById('btn-dl-member-qr').onclick = () => {
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/png');
@@ -555,7 +589,7 @@ function renderMembers(main) {
                     <div class="member-transparent-info">
                       <div><span class="lbl">Blood Group :</span><span class="val">${esc(m.blood_group || '—')}</span></div>
                       <div><span class="lbl">Business :</span><span class="val">${esc(business)}</span></div>
-                      <div><span class="lbl">Date of Birth :</span><span class="val">${esc(m.dob || '—')}</span></div>
+                      <div><span class="lbl">Date of Birth :</span><span class="val">${esc(formatDobDMY(m.dob))}</span></div>
                     </div>
 
                     <div class="member-card-actions">
@@ -693,7 +727,7 @@ function renderMembers(main) {
                               <div style="min-width:0;">
                                 <div style="font-weight:700;font-size:14px;">${esc(fName)} <span class="entity-meta">(${esc(f.id)})</span></div>
                                 <div class="entity-meta">
-                                  ${esc(f.relation || '—')} • Blood: ${esc(f.blood_group || '—')} • DOB: ${esc(f.dob || '—')}
+                                  ${esc(f.relation || '—')} • Blood: ${esc(f.blood_group || '—')} • DOB: ${esc(formatDobDMY(f.dob))}
                                 </div>
                                 <div class="entity-meta">
                                   ${f.phone ? '📞 ' + esc(f.phone) + ' • ' : ''}${esc(f.occupation || '')} ${f.qualification ? '• ' + esc(f.qualification) : ''}
@@ -785,7 +819,7 @@ function renderMembers(main) {
                     </div>
                   </div>
                   <div class="form-row">
-                    <div class="form-group"><label>Date of Birth</label><input id="fm-dob" class="form-control" placeholder="DD-MM-YYYY or YYYY-MM-DD" value="${esc(existingFam?.dob || '')}" /></div>
+                    <div class="form-group"><label>Date of Birth (DD-MM-YYYY)</label><input id="fm-dob" class="form-control" placeholder="DD-MM-YYYY" value="${esc(existingFam?.dob ? formatDobDMY(existingFam.dob) : '')}" /></div>
                     <div class="form-group"><label>Gender</label>
                       <select id="fm-gender" class="form-control">
                         ${['Male', 'Female', 'Other'].map((g) => `<option value="${g}" ${(existingFam?.gender || 'Male') === g ? 'selected' : ''}>${g}</option>`).join('')}
@@ -863,7 +897,7 @@ function renderMembers(main) {
                   last_name: last,
                   name: fullName,
                   relation: document.getElementById('fm-rel').value,
-                  dob: document.getElementById('fm-dob').value.trim(),
+                  dob: normalizeDobForSave(document.getElementById('fm-dob').value),
                   gender: document.getElementById('fm-gender').value,
                   blood_group: document.getElementById('fm-blood').value,
                   marital_status: document.getElementById('fm-marital').value,
@@ -964,7 +998,7 @@ function renderMembers(main) {
               </div>
               <div class="form-row">
                 <div class="form-group"><label>Email Address</label><input id="em-email" class="form-control" type="email" value="${esc(member.email)}" /></div>
-                <div class="form-group"><label>Date of Birth</label><input id="em-dob" class="form-control" value="${esc(member.dob)}" placeholder="YYYY-MM-DD" /></div>
+                <div class="form-group"><label>Date of Birth (DD-MM-YYYY)</label><input id="em-dob" class="form-control" value="${esc(member.dob ? formatDobDMY(member.dob) : '')}" placeholder="DD-MM-YYYY" /></div>
               </div>
               <div class="form-row">
                 <div class="form-group">
@@ -1096,7 +1130,7 @@ function renderMembers(main) {
                 last_name: document.getElementById('em-last').value.trim(),
                 phone: document.getElementById('em-phone').value.trim(),
                 email: document.getElementById('em-email').value.trim(),
-                dob: document.getElementById('em-dob').value.trim(),
+                dob: normalizeDobForSave(document.getElementById('em-dob').value),
                 gender: document.getElementById('em-gender').value,
                 marital_status: document.getElementById('em-marital').value,
                 blood_group: document.getElementById('em-blood').value,
@@ -2093,35 +2127,70 @@ function renderTrustees(main) {
       ${
         list.length === 0
           ? '<div class="empty-state">No trustees yet. Assign the Trustee role to a member in the Members page.</div>'
-          : `<div class="card-grid-3">
+          : `<div class="member-grid">
               ${list
-                .map(
-                  (t) => `
-                <div class="notice-card" data-tr-mid="${esc(t.memberId)}" style="padding:0;overflow:hidden;">
-                  <div style="width:100%;aspect-ratio:1 / 1;background:var(--surface-alt);display:flex;align-items:center;justify-content:center;overflow:hidden;">
+                .map((t) => {
+                  const isDefaultTrustee = t.designation.toLowerCase() === 'trustee';
+                  return `
+                <div class="member-card role-glow-trustee trustee-card" data-tr-mid="${esc(t.memberId)}" style="cursor:pointer;">
+                  <div class="member-card-top">
                     ${
                       t.photo
-                        ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" style="width:100%;height:100%;object-fit:cover;object-position:top center;" />`
-                        : `<div style="font-size:42px;font-weight:800;color:var(--primary);">${esc(getInitials(t.name))}</div>`
+                        ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" class="member-avatar" style="width:56px;height:56px;border-radius:50%;object-fit:cover;flex-shrink:0;" />`
+                        : `<div class="member-avatar-fallback" style="width:56px;height:56px;border-radius:50%;flex-shrink:0;">${esc(getInitials(t.name))}</div>`
                     }
-                  </div>
-                  <div style="padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                    <div style="min-width:0;">
-                      <h4 style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.name)}</h4>
-                      <div class="entity-meta" style="color:var(--primary);font-weight:700;margin-top:2px;">${esc(t.designation)}</div>
+                    <div style="min-width:0;flex:1;">
+                      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                        <h4 style="font-size:15px;font-weight:700;margin:0;">${esc(t.name)}</h4>
+                        ${
+                          isFullAdmin()
+                            ? `<button type="button" class="member-act-btn" data-tr-edit="${esc(t.memberId)}" onclick="event.stopPropagation()">Edit</button>`
+                            : ''
+                        }
+                      </div>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                        ${
+                          isDefaultTrustee
+                            ? ''
+                            : `<span class="entity-meta" style="color:var(--primary);font-weight:700;">${esc(t.designation)}</span>`
+                        }
+                        <span class="role-badge trustee">TRUSTEE</span>
+                      </div>
                     </div>
-                    ${
-                      isFullAdmin()
-                        ? `<button type="button" class="member-act-btn" data-tr-edit="${esc(t.memberId)}" onclick="event.stopPropagation()">Edit</button>`
-                        : ''
-                    }
                   </div>
-                </div>`
-                )
+                </div>`;
+                })
                 .join('')}
             </div>`
       }
     `;
+
+    main.querySelectorAll('.trustee-photo-img').forEach((img) => {
+      const checkCorners = () => {
+        try {
+          if (!img.naturalWidth || !img.naturalHeight) return;
+          const c = document.createElement('canvas');
+          c.width = 16;
+          c.height = 16;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const d = ctx.getImageData(0, 0, 16, 16).data;
+          const cornersTransparent =
+            d[3] < 20 &&
+            d[(15) * 4 + 3] < 20 &&
+            d[(15 * 16) * 4 + 3] < 20 &&
+            d[(15 * 16 + 15) * 4 + 3] < 20;
+          if (cornersTransparent) {
+            img.style.transform = 'scale(1.42)';
+            img.style.transformOrigin = 'center center';
+          }
+        } catch {
+          // Ignore cross-origin canvas tainting
+        }
+      };
+      if (img.complete) checkCorners();
+      else img.addEventListener('load', checkCorners, { once: true });
+    });
 
     main.querySelectorAll('[data-tr-mid]').forEach((card) => {
       card.onclick = () => {
@@ -2133,8 +2202,8 @@ function renderTrustees(main) {
           <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;">
             ${
               t.photo
-                ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" style="width:100%;max-width:360px;aspect-ratio:1 / 1;object-fit:cover;object-position:top center;border-radius:12px;border:1px solid var(--line);" />`
-                : `<div class="member-avatar-fallback" style="width:220px;height:220px;border-radius:12px;font-size:56px;">${esc(getInitials(t.name))}</div>`
+                ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" class="trustee-modal-img" style="width:220px;height:220px;border-radius:50%;object-fit:cover;border:3px solid var(--surface);box-shadow:0 12px 30px rgba(0,0,0,0.22);" />`
+                : `<div class="member-avatar-fallback" style="width:220px;height:220px;border-radius:50%;font-size:56px;">${esc(getInitials(t.name))}</div>`
             }
             <div>
               <h3 style="font-size:18px;font-weight:800;">${esc(t.name)}</h3>
@@ -2657,7 +2726,7 @@ function renderMatrimonial(main) {
                     </div>
                   </div>
                   <div class="entity-meta">
-                    <div>DOB: ${esc(p.dob || '—')} • Height: ${esc(p.height || '—')} • Blood: ${esc(p.blood_group || '—')}</div>
+                    <div>DOB: ${esc(formatDobDMY(p.dob))} • Height: ${esc(p.height || '—')} • Blood: ${esc(p.blood_group || '—')}</div>
                     <div>🎓 ${esc(p.qualification || p.education || '—')}</div>
                     <div>💼 ${esc(p.occupation || '—')} ${p.company ? 'at ' + esc(p.company) : ''}</div>
                     <div>🏡 ${esc(p.native_place || '—')}</div>
@@ -2723,7 +2792,7 @@ function renderMatrimonial(main) {
             </div>
           </div>
           <div class="form-row">
-            <div class="form-group"><label>Date of Birth</label><input id="mt-dob" class="form-control" placeholder="DD-MM-YYYY" value="${esc(existing?.dob || '')}" /></div>
+            <div class="form-group"><label>Date of Birth (DD-MM-YYYY)</label><input id="mt-dob" class="form-control" placeholder="DD-MM-YYYY" value="${esc(existing?.dob ? formatDobDMY(existing.dob) : '')}" /></div>
             <div class="form-group"><label>Height</label><input id="mt-height" class="form-control" value="${esc(existing?.height || '5 ft 6 in')}" /></div>
           </div>
           <div class="form-row">
@@ -2834,7 +2903,7 @@ function renderMatrimonial(main) {
           id: existing?.id || undefined,
           name: document.getElementById('mt-name').value.trim(),
           gender: document.getElementById('mt-gender').value,
-          dob: document.getElementById('mt-dob').value.trim(),
+          dob: normalizeDobForSave(document.getElementById('mt-dob').value),
           height: document.getElementById('mt-height').value.trim(),
           weight: Number(document.getElementById('mt-weight').value || 60),
           blood_group: document.getElementById('mt-blood').value.trim(),
@@ -2889,7 +2958,7 @@ function renderMatrimonial(main) {
               <div>
                 <h3 style="font-size:20px;font-weight:800;">${esc(pName)}</h3>
                 <div class="entity-meta" style="margin-top:4px;">
-                  ${esc(p.gender || '—')} • ${esc(p.marital_status || 'Single')} • ${esc(p.dob || '—')}
+                  ${esc(p.gender || '—')} • ${esc(p.marital_status || 'Single')} • ${esc(formatDobDMY(p.dob))}
                 </div>
                 <div class="entity-meta">ID: ${esc(p.id || '—')}</div>
               </div>
@@ -2899,7 +2968,7 @@ function renderMatrimonial(main) {
               <h4 style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--primary);margin-bottom:10px;">Personal Details</h4>
               <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
                 <div><strong>Gender:</strong> ${esc(p.gender || '—')}</div>
-                <div><strong>Date of Birth:</strong> ${esc(p.dob || '—')}</div>
+                <div><strong>Date of Birth:</strong> ${esc(formatDobDMY(p.dob))}</div>
                 <div><strong>Height:</strong> ${esc(p.height || '—')}</div>
                 <div><strong>Weight:</strong> ${esc(p.weight || '—')} kg</div>
                 <div><strong>Blood Group:</strong> ${esc(p.blood_group || '—')}</div>
@@ -3032,12 +3101,8 @@ function renderProfile(main) {
   `;
 
   const qrCanvas = document.getElementById('digital-id-qr');
-  if (qrCanvas && window.QRCode) {
-    window.QRCode.toCanvas(
-      qrCanvas,
-      buildMemberQrPayload(u),
-      { width: 136, margin: 1 }
-    );
+  if (qrCanvas) {
+    renderQrToCanvas(qrCanvas, buildMemberQrPayload(u), 136);
   }
 
   document.getElementById('form-edit-profile').onsubmit = async (e) => {
@@ -3883,6 +3948,38 @@ function renderApprovals(main) {
       }
     };
   });
+}
+
+function formatDobDMY(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '—';
+  const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (iso) {
+    return `${iso[3].padStart(2, '0')}-${iso[2].padStart(2, '0')}-${iso[1]}`;
+  }
+  const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmy) {
+    return `${dmy[1].padStart(2, '0')}-${dmy[2].padStart(2, '0')}-${dmy[3]}`;
+  }
+  const compact = s.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (compact) {
+    return `${compact[1]}-${compact[2]}-${compact[3]}`;
+  }
+  return s;
+}
+
+function normalizeDobForSave(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
+  const compact = s.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (compact) {
+    return `${compact[3]}-${compact[2]}-${compact[1]}`;
+  }
+  return s;
 }
 
 function formatDateTimeDMY(raw) {

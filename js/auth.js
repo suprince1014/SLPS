@@ -2,13 +2,37 @@ import { api } from './api.js';
 import { setUserSession } from './store.js';
 import { esc, showToast } from './ui.js';
 
-let currentMode = 'password';
-let otpSentPhone = '';
+const REMEMBER_KEY = 'slps_pc_remembered_admin_v1';
 
-function normalizePhone10(raw) {
-  const digits = String(raw || '').replace(/\D/g, '');
-  if (digits.length >= 10) return digits.slice(-10);
-  return digits;
+function getRememberedAdmin() {
+  try {
+    const raw = localStorage.getItem(REMEMBER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.username && parsed.password) return parsed;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveRememberedAdmin(username, password) {
+  try {
+    localStorage.setItem(
+      REMEMBER_KEY,
+      JSON.stringify({ username, password, savedAt: Date.now() })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function clearRememberedAdmin() {
+  try {
+    localStorage.removeItem(REMEMBER_KEY);
+  } catch {
+    // Ignore
+  }
 }
 
 function showAuthAlert(message, type = 'error') {
@@ -23,434 +47,228 @@ function showAuthAlert(message, type = 'error') {
   box.textContent = message;
 }
 
-export function initAuth(onAuthenticated) {
-  const tabs = document.querySelectorAll('.auth-tab');
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      tabs.forEach((t) => t.classList.remove('active'));
-      tab.classList.add('active');
-      currentMode = tab.dataset.authMode;
-      renderAuthForm(onAuthenticated);
-    });
-  });
-
-  renderAuthForm(onAuthenticated);
-}
-
-function renderAuthForm(onAuthenticated) {
-  const container = document.getElementById('auth-form-container');
-  const titleEl = document.getElementById('auth-title');
-  const descEl = document.getElementById('auth-desc');
-  if (!container) return;
-
-  if (currentMode === 'password') {
-    titleEl.textContent = 'Sign In with Password';
-    descEl.textContent = 'Default password is your Date of Birth (DDMMYYYY)';
-    container.innerHTML = `
-      <div id="auth-alert" class="auth-alert hidden"></div>
-      <form id="form-login-password">
-        <div class="form-group">
-          <label for="login-phone">Mobile Number / Username</label>
-          <input id="login-phone" class="form-control" type="text" maxlength="32" placeholder="10-digit mobile or username" required />
-        </div>
-        <div class="form-group">
-          <label for="login-password">Password</label>
-          <input id="login-password" class="form-control" type="password" placeholder="Password or DDMMYYYY" required />
-        </div>
-        <button type="submit" class="btn btn-primary btn-block" id="btn-login-submit">Sign In</button>
-      </form>
-    `;
-    document.getElementById('form-login-password').onsubmit = async (e) => {
-      e.preventDefault();
-      showAuthAlert('');
-      const rawInput = document.getElementById('login-phone').value.trim();
-      const phone10 = normalizePhone10(rawInput);
-      const is10DigitPhone = /^\d{10}$/.test(phone10) && rawInput.replace(/[\s+\-()]/g, '').endsWith(phone10);
-      const password = document.getElementById('login-password').value;
-      if (!rawInput) {
-        showAuthAlert('Please enter your mobile number or username.');
-        return;
-      }
-      const btn = document.getElementById('btn-login-submit');
-      btn.disabled = true;
-      btn.textContent = 'Signing in...';
-      try {
-        // 1. Check Chief Admin login first if non-10-digit username or Chief Admin phone
-        if (!is10DigitPhone || phone10 === '6356555500') {
-          const chiefRes = await api.verifyChiefAdminLogin(rawInput, password);
-          if (chiefRes.status === 'success') {
-            handleMemberLoginResult(
-              {
-                id: 'SLPS-ADMIN-01',
-                first_name: 'Chief Admin',
-                last_name: '(SLPS)',
-                phone: is10DigitPhone ? phone10 : '6356555500',
-                username: chiefRes.username || rawInput,
-                role: 'chief_admin',
-                verification_status: 'verified',
-              },
-              onAuthenticated
-            );
-            return;
-          }
-          if (!is10DigitPhone || phone10 === '6356555500') {
-            const msg = chiefRes.message || 'Incorrect Chief Admin credentials.';
-            showAuthAlert(msg, 'error');
-            showToast(msg, 'error');
-            return;
-          }
-        }
-
-        // 2. Standard member password login
-        const res = await api.loginWithPassword(phone10, password);
-        if (res.status === 'success' && res.member) {
-          handleMemberLoginResult(res.member, onAuthenticated);
-        } else if (res.code === 'MEMBER_NOT_FOUND') {
-          // Fallback: in case a custom Chief Admin numeric username was entered
-          const chiefRes = await api.verifyChiefAdminLogin(rawInput, password);
-          if (chiefRes.status === 'success') {
-            handleMemberLoginResult(
-              {
-                id: 'SLPS-ADMIN-01',
-                first_name: 'Chief Admin',
-                last_name: '(SLPS)',
-                phone: phone10,
-                username: chiefRes.username || rawInput,
-                role: 'chief_admin',
-                verification_status: 'verified',
-              },
-              onAuthenticated
-            );
-            return;
-          }
-          const msg = res.message || 'Invalid mobile number or password.';
-          showAuthAlert(msg, 'error');
-          showToast(msg, 'error');
-        } else {
-          const msg = res.message || 'Invalid mobile number or password.';
-          showAuthAlert(msg, 'error');
-          showToast(msg, 'error');
-        }
-      } catch (err) {
-        const msg = 'Unable to reach Hostinger server: ' + err.message;
-        showAuthAlert(msg, 'error');
-        showToast(msg, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Sign In';
-      }
-    };
-  } else if (currentMode === 'otp') {
-    titleEl.textContent = 'Sign In with SMS OTP';
-    descEl.textContent = 'Receive a 6-digit verification code on your mobile';
-    container.innerHTML = `
-      <div id="auth-alert" class="auth-alert hidden"></div>
-      <form id="form-login-otp">
-        <div class="form-group">
-          <label for="otp-phone">10-Digit Mobile Number</label>
-          <div style="display:flex;gap:8px;">
-            <input id="otp-phone" class="form-control" type="tel" maxlength="14" value="${esc(otpSentPhone)}" placeholder="e.g. 9876543210" required />
-            <button type="button" class="btn btn-secondary" id="btn-send-otp" style="white-space:nowrap;">Get Code</button>
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="otp-code">6-Digit OTP</label>
-          <input id="otp-code" class="form-control" type="text" maxlength="6" placeholder="Enter OTP" required />
-        </div>
-        <button type="submit" class="btn btn-primary btn-block" id="btn-verify-otp">Verify &amp; Sign In</button>
-      </form>
-    `;
-
-    document.getElementById('btn-send-otp').onclick = async () => {
-      showAuthAlert('');
-      const phone10 = normalizePhone10(document.getElementById('otp-phone').value);
-      if (phone10 === '6356555500') {
-        showAuthAlert('OTP login is disabled for Chief Admin. Please sign in using Password.', 'error');
-        return;
-      }
-      if (phone10.length !== 10) {
-        showAuthAlert('Enter a valid 10-digit mobile number.');
-        return;
-      }
-      const btn = document.getElementById('btn-send-otp');
-      btn.disabled = true;
-      btn.textContent = 'Sending...';
-      try {
-        const res = await api.sendOtp(phone10);
-        if (res.status === 'success') {
-          otpSentPhone = phone10;
-          const msg = res.message || 'OTP sent to your mobile!';
-          showAuthAlert(msg, 'success');
-          showToast(msg, 'success');
-        } else {
-          showAuthAlert(res.message || 'Could not send OTP', 'error');
-        }
-      } catch (err) {
-        showAuthAlert('Network error: ' + err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Get Code';
-      }
-    };
-
-    document.getElementById('form-login-otp').onsubmit = async (e) => {
-      e.preventDefault();
-      showAuthAlert('');
-      const phone10 = normalizePhone10(document.getElementById('otp-phone').value);
-      const otp = document.getElementById('otp-code').value.trim();
-      const btn = document.getElementById('btn-verify-otp');
-      btn.disabled = true;
-      btn.textContent = 'Verifying...';
-      try {
-        const res = await api.verifyOtp(phone10, otp);
-        if (res.status === 'success' && res.member) {
-          handleMemberLoginResult(res.member, onAuthenticated);
-        } else {
-          showAuthAlert(res.message || 'Invalid OTP', 'error');
-        }
-      } catch (err) {
-        showAuthAlert('Network error: ' + err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Verify & Sign In';
-      }
-    };
-  } else if (currentMode === 'family') {
-    titleEl.textContent = 'Family Member Login';
-    descEl.textContent = "Use your Family ID (e.g. S1528A) and Family Head's DOB";
-    container.innerHTML = `
-      <div id="auth-alert" class="auth-alert hidden"></div>
-      <form id="form-login-family">
-        <div class="form-group">
-          <label for="fam-id">Family ID</label>
-          <input id="fam-id" class="form-control" type="text" placeholder="e.g. S1528A" required />
-        </div>
-        <div class="form-group">
-          <label for="fam-dob">Family Head DOB (DDMMYYYY)</label>
-          <input id="fam-dob" class="form-control" type="password" placeholder="e.g. 15081980" required />
-        </div>
-        <button type="submit" class="btn btn-primary btn-block" id="btn-fam-submit">Sign In as Family Member</button>
-      </form>
-    `;
-    document.getElementById('form-login-family').onsubmit = async (e) => {
-      e.preventDefault();
-      showAuthAlert('');
-      const famId = document.getElementById('fam-id').value.trim().toUpperCase();
-      const dob = document.getElementById('fam-dob').value.trim();
-      const btn = document.getElementById('btn-fam-submit');
-      btn.disabled = true;
-      btn.textContent = 'Signing in...';
-      try {
-        const res = await api.loginFamilyMember(famId, dob);
-        if (res.status === 'success' && res.member) {
-          handleMemberLoginResult(res.member, onAuthenticated);
-        } else {
-          showAuthAlert(res.message || 'Family login failed', 'error');
-        }
-      } catch (err) {
-        showAuthAlert('Network error: ' + err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Sign In as Family Member';
-      }
-    };
-  } else if (currentMode === 'register') {
-    titleEl.textContent = 'Register New Member';
-    descEl.textContent = 'Fill in your profile details for SLPS Administration approval';
-    container.innerHTML = `
-      <div id="auth-alert" class="auth-alert hidden"></div>
-      <form id="form-register">
-        <div class="form-row">
-          <div class="form-group">
-            <label for="reg-first">First Name *</label>
-            <input id="reg-first" class="form-control" type="text" placeholder="e.g. Suprince" required />
-          </div>
-          <div class="form-group">
-            <label for="reg-middle">Middle Name</label>
-            <input id="reg-middle" class="form-control" type="text" placeholder="Father/Husband" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="reg-last">Last Name *</label>
-            <input id="reg-last" class="form-control" type="text" placeholder="e.g. Kakadiya" required />
-          </div>
-          <div class="form-group">
-            <label for="reg-phone">10-Digit Mobile *</label>
-            <input id="reg-phone" class="form-control" type="tel" maxlength="10" placeholder="10-digit number" required />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="reg-email">Email</label>
-            <input id="reg-email" class="form-control" type="email" placeholder="name@gmail.com" />
-          </div>
-          <div class="form-group">
-            <label for="reg-dob">Date of Birth</label>
-            <input id="reg-dob" class="form-control" type="date" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="reg-gender">Gender</label>
-            <select id="reg-gender" class="form-control">
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="reg-blood">Blood Group</label>
-            <select id="reg-blood" class="form-control">
-              <option value="">Select</option>
-              <option>A+</option><option>A-</option>
-              <option>B+</option><option>B-</option>
-              <option>O+</option><option>O-</option>
-              <option>AB+</option><option>AB-</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="reg-marital">Marital Status</label>
-            <select id="reg-marital" class="form-control">
-              <option value="">Select</option>
-              <option>Single</option>
-              <option>Married</option>
-              <option>Widowed</option>
-              <option>Divorced</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="reg-occupation">Occupation</label>
-            <input id="reg-occupation" class="form-control" type="text" placeholder="Business / Job" />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="reg-qualification">Qualification</label>
-            <input id="reg-qualification" class="form-control" type="text" placeholder="e.g. B.Com / B.Tech" />
-          </div>
-          <div class="form-group">
-            <label for="reg-city">City</label>
-            <input id="reg-city" class="form-control" type="text" value="Vapi" placeholder="Enter city" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="reg-native">Native Place</label>
-          <input id="reg-native" class="form-control" type="text" placeholder="Enter native place" />
-        </div>
-        <button type="submit" class="btn btn-primary btn-block" id="btn-reg-submit">Submit Registration</button>
-      </form>
-    `;
-    document.getElementById('form-register').onsubmit = async (e) => {
-      e.preventDefault();
-      showAuthAlert('');
-      const phone10 = normalizePhone10(document.getElementById('reg-phone').value);
-      if (phone10.length !== 10) {
-        showAuthAlert('Please enter a valid 10-digit mobile number.');
-        return;
-      }
-      const btn = document.getElementById('btn-reg-submit');
-      btn.disabled = true;
-      btn.textContent = 'Submitting...';
-      try {
-        const res = await api.registerMember({
-          first_name: document.getElementById('reg-first').value.trim(),
-          middle_name: document.getElementById('reg-middle').value.trim(),
-          last_name: document.getElementById('reg-last').value.trim(),
-          phone: '+91 ' + phone10,
-          email: document.getElementById('reg-email').value.trim(),
-          dob: document.getElementById('reg-dob').value.trim(),
-          gender: document.getElementById('reg-gender').value,
-          blood_group: document.getElementById('reg-blood').value,
-          marital_status: document.getElementById('reg-marital').value,
-          occupation: document.getElementById('reg-occupation').value.trim(),
-          qualification: document.getElementById('reg-qualification').value.trim(),
-          city: document.getElementById('reg-city').value.trim() || 'Vapi',
-          native_place: document.getElementById('reg-native').value.trim(),
-          role: 'member',
-          admin_created: false,
-        });
-        if (res.status === 'success') {
-          showPendingVerificationView(phone10, onAuthenticated);
-        } else {
-          showAuthAlert(res.message || 'Registration failed', 'error');
-        }
-      } catch (err) {
-        showAuthAlert('Network error: ' + err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Submit Registration';
-      }
-    };
+function playSplashAndEnter(member, onAuthenticated) {
+  const overlay = document.getElementById('auth-splash-overlay');
+  const titleEl = overlay?.querySelector('.splash-title');
+  const subtitle = document.getElementById('splash-subtitle');
+  if (!overlay) {
+    onAuthenticated(true);
+    return;
   }
+
+  if (titleEl) {
+    titleEl.textContent = 'Authentication Confirmed';
+  }
+  if (subtitle) {
+    subtitle.textContent = `Welcome, ${member.first_name || 'Chief Admin'} • Entering Dashboard...`;
+  }
+
+  overlay.classList.remove('hidden', 'fade-out', 'active', 'signout');
+  void overlay.offsetWidth;
+  overlay.classList.add('active');
+
+  setTimeout(() => {
+    onAuthenticated(true);
+    overlay.classList.add('fade-out');
+    setTimeout(() => {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('active', 'fade-out');
+    }, 450);
+  }, 1350);
 }
 
-function showPendingVerificationView(phone10, onAuthenticated) {
+export function playSignOutAndExit(member, onComplete) {
+  const overlay = document.getElementById('auth-splash-overlay');
+  const titleEl = overlay?.querySelector('.splash-title');
+  const subtitle = document.getElementById('splash-subtitle');
+  const appShell = document.getElementById('app-shell');
+
+  if (!overlay) {
+    onComplete();
+    return;
+  }
+
+  if (appShell) {
+    appShell.classList.add('exiting');
+  }
+  if (titleEl) {
+    titleEl.textContent = 'Signed Out Safely';
+  }
+  if (subtitle) {
+    const name = member?.first_name || 'Admin';
+    subtitle.textContent = `Goodbye, ${name} • Closing Session...`;
+  }
+
+  overlay.classList.remove('hidden', 'fade-out', 'active', 'signout');
+  void overlay.offsetWidth;
+  overlay.classList.add('signout', 'active');
+
+  setTimeout(() => {
+    if (appShell) {
+      appShell.classList.remove('exiting');
+    }
+    onComplete();
+    overlay.classList.add('fade-out');
+    setTimeout(() => {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('active', 'fade-out', 'signout');
+    }, 450);
+  }, 1150);
+}
+
+export function initAuth(onAuthenticated) {
   const container = document.getElementById('auth-form-container');
   const titleEl = document.getElementById('auth-title');
   const descEl = document.getElementById('auth-desc');
   if (!container) return;
 
-  titleEl.textContent = 'Pending Verification';
-  descEl.textContent = 'Your profile is awaiting SLPS Admin approval';
+  if (titleEl) titleEl.textContent = 'Admin Sign In';
+  if (descEl) descEl.textContent = 'Sign in with your Chief Admin credentials to access the dashboard';
+
+  const remembered = getRememberedAdmin();
+
   container.innerHTML = `
-    <div id="auth-alert" class="auth-alert info">
-      Registered mobile: +91 ${esc(phone10)}. Contact SLPS Administration on WhatsApp for faster approval.
-    </div>
-    <div style="display:grid;gap:10px;">
-      <a href="https://wa.me/919408191506" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block" style="text-decoration:none;">
-        Contact Admin on WhatsApp (+91 9408191506)
-      </a>
-      <button type="button" class="btn btn-secondary btn-block" id="btn-check-approval">
-        Check Approval Status
-      </button>
-      <button type="button" class="btn btn-secondary btn-block" id="btn-back-login">
-        Back to Sign In
-      </button>
-    </div>
+    <div id="auth-alert" class="auth-alert hidden"></div>
+    <form id="form-login-admin" autocomplete="off">
+      <div class="form-group auth-field-wrap">
+        <label for="login-username">Admin Username</label>
+        <input id="login-username" class="form-control" type="text" maxlength="64" placeholder="Enter admin username" required autocomplete="off" />
+        <div id="remembered-login-pop" class="remembered-pop hidden" role="button" tabindex="0">
+          <div class="remembered-pop-main">
+            <span class="remembered-pop-avatar">${remembered ? esc(remembered.username.slice(0, 2).toUpperCase()) : 'CA'}</span>
+            <div class="remembered-pop-text">
+              <strong id="remembered-pop-user">${remembered ? esc(remembered.username) : ''}</strong>
+              <span>Tap to sign in with saved credentials</span>
+            </div>
+          </div>
+          <span class="remembered-pop-arrow">→</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="login-password">Admin Password</label>
+        <input id="login-password" class="form-control" type="password" placeholder="Enter admin password" required autocomplete="new-password" />
+      </div>
+      <label class="remember-me-row" for="login-remember">
+        <input id="login-remember" type="checkbox" ${remembered ? 'checked' : ''} />
+        <span>Remember me</span>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block auth-submit-btn" id="btn-login-submit">Sign In</button>
+    </form>
   `;
 
-  document.getElementById('btn-check-approval').onclick = async () => {
+  const form = document.getElementById('form-login-admin');
+  const userInput = document.getElementById('login-username');
+  const passInput = document.getElementById('login-password');
+  const rememberCheck = document.getElementById('login-remember');
+  const submitBtn = document.getElementById('btn-login-submit');
+  const pop = document.getElementById('remembered-login-pop');
+
+  // Ensure fields stay empty on initial render
+  userInput.value = '';
+  passInput.value = '';
+
+  const showPopIfSaved = () => {
+    const saved = getRememberedAdmin();
+    if (!saved || !pop) return;
+    const popUser = document.getElementById('remembered-pop-user');
+    if (popUser) popUser.textContent = saved.username;
+    pop.classList.remove('hidden');
+  };
+
+  const hidePop = () => {
+    if (pop) pop.classList.add('hidden');
+  };
+
+  userInput.addEventListener('focus', showPopIfSaved);
+  userInput.addEventListener('click', showPopIfSaved);
+  passInput.addEventListener('focus', showPopIfSaved);
+  passInput.addEventListener('click', showPopIfSaved);
+
+  document.addEventListener('click', (e) => {
+    if (!form.contains(e.target)) hidePop();
+  });
+
+  const performChiefAdminLogin = async (username, password, { fromPop = false } = {}) => {
+    showAuthAlert('');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Signing in...';
+
+    if (fromPop) {
+      // Keep fields empty and Sign In button disabled when signing in via popup
+      userInput.value = '';
+      passInput.value = '';
+      hidePop();
+    }
+
     try {
-      const res = await api.getMember({ phone: phone10 });
-      if (res.status === 'success' && res.member) {
-        const st = (res.member.verification_status || '').toLowerCase();
-        if (st === 'verified') {
-          setUserSession(res.member);
-          showToast('Account approved! Welcome.', 'success');
-          onAuthenticated();
-        } else {
-          showAuthAlert(`Current status: ${st || 'pending'}. Please check again shortly.`, 'info');
+      const chiefRes = await api.verifyChiefAdminLogin(username, password);
+      if (chiefRes.status === 'success') {
+        if (rememberCheck.checked) {
+          saveRememberedAdmin(username, password);
+        } else if (!fromPop) {
+          clearRememberedAdmin();
         }
+
+        const adminMember = {
+          id: 'SLPS-ADMIN-01',
+          first_name: 'Chief Admin',
+          last_name: '(SLPS)',
+          phone: '6356555500',
+          username: chiefRes.username || username,
+          role: 'chief_admin',
+          verification_status: 'verified',
+        };
+        setUserSession(adminMember);
+        playSplashAndEnter(adminMember, onAuthenticated);
+        return;
+      }
+
+      const msg = chiefRes.message || 'Incorrect Chief Admin credentials.';
+      showAuthAlert(msg, 'error');
+      showToast(msg, 'error');
+      if (!fromPop) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Sign In';
       } else {
-        showAuthAlert(res.message || 'Could not check status.', 'error');
+        submitBtn.textContent = 'Sign In';
       }
     } catch (err) {
-      showAuthAlert('Network error: ' + err.message, 'error');
+      const msg = 'Unable to reach Hostinger server: ' + err.message;
+      showAuthAlert(msg, 'error');
+      showToast(msg, 'error');
+      if (!fromPop) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Sign In';
+      } else {
+        submitBtn.textContent = 'Sign In';
+      }
     }
   };
 
-  document.getElementById('btn-back-login').onclick = () => {
-    document.querySelector('[data-auth-mode="password"]').click();
-  };
-}
+  if (pop) {
+    const triggerPopLogin = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const saved = getRememberedAdmin();
+      if (!saved) return;
+      performChiefAdminLogin(saved.username, saved.password, { fromPop: true });
+    };
+    pop.addEventListener('click', triggerPopLogin);
+    pop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') triggerPopLogin(e);
+    });
+  }
 
-function handleMemberLoginResult(member, onAuthenticated) {
-  const status = (member.verification_status || 'verified').toLowerCase();
-  if (status === 'pending') {
-    showPendingVerificationView(normalizePhone10(member.phone), onAuthenticated);
-    return;
-  }
-  if (status === 'rejected') {
-    showAuthAlert(
-      'Your account was not approved. Contact SLPS Admin (+91 9408191506) on WhatsApp.',
-      'error'
-    );
-    return;
-  }
-  setUserSession(member);
-  showToast(`Welcome, ${member.first_name || 'Member'}!`, 'success');
-  onAuthenticated();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const username = userInput.value.trim();
+    const password = passInput.value;
+
+    if (!username || !password) {
+      showAuthAlert('Please enter both admin username and password.');
+      return;
+    }
+
+    await performChiefAdminLogin(username, password, { fromPop: false });
+  };
 }

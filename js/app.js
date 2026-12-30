@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { initAuth } from './auth.js';
+import { initAuth, playSignOutAndExit } from './auth.js';
 import {
   clearSession,
   initTheme,
@@ -65,9 +65,10 @@ function updateChrome() {
   const verEl = document.getElementById('sidebar-app-version');
   if (verEl) {
     const v = store.data.appVersion;
-    verEl.textContent = v?.latest_version
-      ? `App v${v.latest_version} (Build ${v.latest_build || 1})`
-      : 'SLPS VAPI DESKTOP';
+    const latestLabel = v?.latest_version
+      ? ` • Store v${v.latest_version} (${v.latest_build || 9})`
+      : '';
+    verEl.textContent = `SLPS PC v1.2.0${latestLabel}`;
   }
 
   const approvalsBadge = document.getElementById('nav-approvals-badge');
@@ -160,9 +161,18 @@ function startLiveSync() {
   liveSyncTimer = setInterval(runLiveSyncTick, 2000);
 }
 
-async function enterApp() {
-  document.getElementById('auth-shell').classList.add('hidden');
-  document.getElementById('app-shell').classList.remove('hidden');
+async function enterApp(withTransition = false) {
+  const authShell = document.getElementById('auth-shell');
+  const appShell = document.getElementById('app-shell');
+  authShell.classList.add('hidden');
+  appShell.classList.remove('hidden');
+
+  if (withTransition) {
+    appShell.classList.remove('entering');
+    void appShell.offsetWidth;
+    appShell.classList.add('entering');
+    setTimeout(() => appShell.classList.remove('entering'), 600);
+  }
 
   updateChrome();
   navigate('dashboard');
@@ -228,8 +238,16 @@ function bindGlobalEvents() {
   });
 
   document.getElementById('btn-auth-action').addEventListener('click', () => {
-    clearSession();
-    enterAuth();
+    const currentUser = store.user;
+    if (currentUser) {
+      playSignOutAndExit(currentUser, () => {
+        clearSession();
+        enterAuth();
+      });
+    } else {
+      clearSession();
+      enterAuth();
+    }
   });
 
   const sidebar = document.getElementById('sidebar');
