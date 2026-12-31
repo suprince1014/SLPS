@@ -3660,7 +3660,31 @@ function renderLogs(main) {
   }
 
   let catFilter = 'all';
+  let logQuery = '';
   const adminId = store.user?.id || 'SLPS-ADMIN-01';
+
+  const matchesLogQuery = (log, rawQuery) => {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return true;
+    const digitsOnly = q.replace(/\D/g, '');
+    const fields = [
+      log.actor,
+      log.details,
+      log.action,
+      log.category,
+      log.timestamp,
+      log.iso_timestamp,
+    ]
+      .filter(Boolean)
+      .map((v) => String(v))
+      .join(' ');
+    if (fields.toLowerCase().includes(q)) return true;
+    if (digitsOnly.length >= 4) {
+      const fieldDigits = fields.replace(/\D/g, '');
+      if (fieldDigits.includes(digitsOnly)) return true;
+    }
+    return false;
+  };
 
   const draw = () => {
     const allLogs = store.data.auditLogs || [];
@@ -3669,19 +3693,38 @@ function renderLogs(main) {
       if (catFilter !== 'all' && catFilter !== 'suspicious' && (l.category || '').toLowerCase() !== catFilter) {
         return false;
       }
+      if (!matchesLogQuery(l, logQuery)) return false;
       return matchesQuery(l, ['action', 'actor', 'details', 'category', 'timestamp']);
     });
 
     main.innerHTML = `
-      <div class="toolbar">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px;">
         <div class="member-filter-tabs" style="margin-bottom:0;">
           <button type="button" class="filter-tab ${catFilter === 'all' ? 'active' : ''}" data-log-tab="all">All (${allLogs.length})</button>
           <button type="button" class="filter-tab ${catFilter === 'auth' ? 'active' : ''}" data-log-tab="auth">Auth</button>
           <button type="button" class="filter-tab ${catFilter === 'security' ? 'active' : ''}" data-log-tab="security">Security</button>
           <button type="button" class="filter-tab ${catFilter === 'suspicious' ? 'active' : ''}" data-log-tab="suspicious">⚠️ Suspicious (${allLogs.filter((x) => x.suspicious).length})</button>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-logs">↻ Refresh Logs</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;">
+          <input
+            type="search"
+            id="logs-search-input"
+            class="form-control"
+            style="width:270px;height:34px;font-size:13px;"
+            placeholder="Phone number or User ID (e.g. SLPS091)..."
+            value="${esc(logQuery)}"
+          />
+          <button type="button" class="btn btn-primary btn-sm" id="btn-search-logs">🔍 Search</button>
+          ${logQuery ? '<button type="button" class="btn btn-secondary btn-sm" id="btn-clear-logs-search">Clear</button>' : ''}
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-logs">↻ Refresh Logs</button>
+        </div>
       </div>
+
+      ${
+        logQuery
+          ? `<div style="margin-bottom:10px;font-size:12.5px;color:var(--muted);">Showing <strong>${logs.length}</strong> activity log(s) matching "<strong>${esc(logQuery)}</strong>"</div>`
+          : ''
+      }
 
       <div class="table-wrap">
         <table>
@@ -3699,7 +3742,7 @@ function renderLogs(main) {
               logs.length === 0
                 ? '<tr><td colspan="5" style="text-align:center;padding:24px;">No matching logs found.</td></tr>'
                 : logs
-                    .slice(0, 200)
+                    .slice(0, logQuery ? 500 : 200)
                     .map(
                       (log) => `
                   <tr>
@@ -3722,6 +3765,23 @@ function renderLogs(main) {
         catFilter = b.dataset.logTab;
         draw();
       };
+    });
+
+    const searchInput = document.getElementById('logs-search-input');
+    const applySearch = () => {
+      logQuery = (searchInput?.value || '').trim();
+      draw();
+    };
+    document.getElementById('btn-search-logs')?.addEventListener('click', applySearch);
+    searchInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applySearch();
+      }
+    });
+    document.getElementById('btn-clear-logs-search')?.addEventListener('click', () => {
+      logQuery = '';
+      draw();
     });
 
     document.getElementById('btn-refresh-logs').onclick = async () => {
