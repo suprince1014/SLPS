@@ -56,10 +56,14 @@ function updateChrome() {
     adminGroup.classList.toggle('hidden', !isFullAdmin());
   }
 
+  const isChief = (store.user?.role || '').toLowerCase() === 'chief_admin';
   const logsNav = document.getElementById('nav-item-logs');
   if (logsNav) {
-    const isChief = (store.user?.role || '').toLowerCase() === 'chief_admin';
     logsNav.classList.toggle('hidden', !isChief);
+  }
+  const notifierNav = document.getElementById('nav-item-notifier');
+  if (notifierNav) {
+    notifierNav.classList.toggle('hidden', !isChief);
   }
 
   const verEl = document.getElementById('sidebar-app-version');

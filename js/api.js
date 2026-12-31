@@ -64,6 +64,10 @@ export const api = {
   appendAuditLog: (data) => postJson('appendAuditLog', data),
   publishAppUpdate: (data) => postJson('publishAppUpdate', data),
   updateChiefAdminCredentials: (data) => postJson('updateChiefAdminCredentials', data),
+  getCustomNotifications: (actorId) => getJson('getCustomNotifications', { actor_id: actorId }),
+  saveCustomNotification: (data) => postJson('saveCustomNotification', data),
+  sendCustomNotification: (data) => postJson('sendCustomNotification', data),
+  deleteCustomNotification: (data) => postJson('deleteCustomNotification', data),
 
   // Auth
   loginWithPassword: (phone, password) =>
