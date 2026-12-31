@@ -61,6 +61,7 @@ export const api = {
   getTermsPolicy: () => getJson('getTermsPolicy'),
   saveTermsPolicy: (data) => postJson('saveTermsPolicy', data),
   getAuditLogs: (adminId) => getJson('getAuditLogs', { admin_id: adminId }),
+  getUserActivityStats: (actorId, days = 30) => getJson('getUserActivityStats', { actor_id: actorId, days }),
   appendAuditLog: (data) => postJson('appendAuditLog', data),
   publishAppUpdate: (data) => postJson('publishAppUpdate', data),
   updateChiefAdminCredentials: (data) => postJson('updateChiefAdminCredentials', data),

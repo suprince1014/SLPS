@@ -14,6 +14,7 @@ import {
 export const ROUTE_META = {
   dashboard: { title: 'Overview', subtitle: 'Live community overview & quick stats' },
   members: { title: 'Members', subtitle: 'View and manage community members' },
+  user_activity: { title: 'User Activity', subtitle: 'Active users, non-active users, dashboard access & working accounts' },
   approvals: { title: 'Approvals', subtitle: 'Pending member registrations awaiting verification' },
   trustees: { title: 'Trustees', subtitle: 'Board of Trustees (auto-synced from Trustee role)' },
   events: { title: 'Events', subtitle: 'Community events, attendance & management' },
@@ -146,6 +147,9 @@ export function renderCurrentView(navigate) {
       break;
     case 'members':
       renderMembers(main);
+      break;
+    case 'user_activity':
+      renderUserActivity(main);
       break;
     case 'approvals':
       renderApprovals(main);
@@ -4932,4 +4936,206 @@ function renderNotifier(main) {
   };
 
   loadTemplates();
+}
+
+function renderUserActivity(main) {
+  if (!isFullAdmin()) {
+    main.innerHTML = '<div class="empty-state">Admin privileges required to view User Activity.</div>';
+    return;
+  }
+
+  const actorId = store.user?.id || 'SLPS-ADMIN-01';
+  let activeTab = 'active'; // 'active' | 'non_active' | 'accessed' | 'working'
+  let searchText = '';
+  let loading = true;
+  let stats = null;
+
+  const loadStats = async () => {
+    loading = true;
+    draw();
+    try {
+      const res = await api.getUserActivityStats(actorId, 30);
+      if (res.status === 'success') {
+        stats = res;
+      } else {
+        showToast(res.message || 'Failed to load user activity', 'error');
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to load user activity', 'error');
+    } finally {
+      loading = false;
+      draw();
+    }
+  };
+
+  const getActiveList = () => {
+    if (!stats) return [];
+    if (activeTab === 'non_active') return stats.non_active_users || [];
+    if (activeTab === 'accessed') return stats.accessed_users || [];
+    if (activeTab === 'working') return stats.working_accounts || [];
+    return stats.active_users || [];
+  };
+
+  const filterRows = (rows) => {
+    const q = searchText.trim().toLowerCase();
+    const qDigits = q.replace(/\D/g, '');
+    return rows.filter((u) => {
+      if (q) {
+        const hay = `${u.id || ''} ${u.name || ''} ${u.phone || ''} ${u.role || ''} ${u.platform || ''}`.toLowerCase();
+        const hayDigits = (u.phone || '').replace(/\D/g, '');
+        if (!hay.includes(q) && !(qDigits.length >= 4 && hayDigits.includes(qDigits))) {
+          return false;
+        }
+      }
+      return matchesQuery(u, ['id', 'name', 'phone', 'role', 'platform']);
+    });
+  };
+
+  const draw = () => {
+    const sum = stats?.summary || {
+      total_members: 0,
+      active_count: 0,
+      non_active_count: 0,
+      accessed_ever_count: 0,
+      working_accounts_count: 0,
+      active_window_days: 30,
+    };
+
+    const currentRows = filterRows(getActiveList());
+
+    main.innerHTML = `
+      <div class="kpi-grid" style="margin-bottom:18px;">
+        <div class="kpi-card" style="cursor:pointer;" data-ua-card="active">
+          <div class="kpi-label">Active Users (${sum.active_window_days || 30}d / Online)</div>
+          <div class="kpi-value" style="color:var(--green, #16a34a);">${sum.active_count}</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" data-ua-card="non_active">
+          <div class="kpi-label">Non-Active Users</div>
+          <div class="kpi-value" style="color:var(--danger, #dc2626);">${sum.non_active_count}</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" data-ua-card="accessed">
+          <div class="kpi-label">Accessed Dashboard (Till Now)</div>
+          <div class="kpi-value" style="color:var(--primary, #1d4ed8);">${sum.accessed_ever_count}</div>
+        </div>
+        <div class="kpi-card" style="cursor:pointer;" data-ua-card="working">
+          <div class="kpi-label">Full Working Accounts</div>
+          <div class="kpi-value">${sum.working_accounts_count}</div>
+        </div>
+      </div>
+
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px;">
+        <div class="member-filter-tabs" style="margin-bottom:0;">
+          <button type="button" class="filter-tab ${activeTab === 'active' ? 'active' : ''}" data-ua-tab="active">Active (${sum.active_count})</button>
+          <button type="button" class="filter-tab ${activeTab === 'non_active' ? 'active' : ''}" data-ua-tab="non_active">Non-Active (${sum.non_active_count})</button>
+          <button type="button" class="filter-tab ${activeTab === 'accessed' ? 'active' : ''}" data-ua-tab="accessed">Accessed Till Now (${sum.accessed_ever_count})</button>
+          <button type="button" class="filter-tab ${activeTab === 'working' ? 'active' : ''}" data-ua-tab="working">Full Working Accounts (${sum.working_accounts_count})</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;">
+          <input
+            type="search"
+            id="ua-search-input"
+            class="form-control"
+            style="width:240px;height:34px;font-size:13px;"
+            placeholder="Search name, phone, or ID..."
+            value="${esc(searchText)}"
+          />
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-ua-export">⬇ Export CSV</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-ua-refresh">↻ Refresh</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Member ID</th>
+              <th>Name</th>
+              <th>Phone Number</th>
+              <th>Role</th>
+              <th>Account Status</th>
+              <th>Last Accessed</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              loading
+                ? '<tr><td colspan="7" style="text-align:center;padding:24px;">Loading user activity...</td></tr>'
+                : currentRows.length === 0
+                  ? '<tr><td colspan="7" style="text-align:center;padding:24px;">No users found in this category.</td></tr>'
+                  : currentRows
+                      .map(
+                        (u, idx) => `
+                  <tr>
+                    <td>${idx + 1}</td>
+                    <td><strong>${esc(u.id || '—')}</strong></td>
+                    <td>${esc(u.name || '—')}</td>
+                    <td>${
+                      u.phone
+                        ? `<a href="tel:${esc(u.phone)}" style="color:var(--primary,#1d4ed8);text-decoration:underline;font-weight:600;">${esc(u.phone)}</a>`
+                        : '—'
+                    }</td>
+                    <td><span class="badge-pill">${esc(u.role || 'member')}</span></td>
+                    <td>
+                      <span class="badge-pill ${u.is_active ? 'badge-success' : 'badge-danger'}">
+                        ${u.is_active ? 'Active' : 'Non-Active'}
+                      </span>
+                      ${u.platform ? `<span style="font-size:11px;color:var(--muted);margin-left:4px;">(${esc(u.platform.toUpperCase())})</span>` : ''}
+                      ${!u.verified ? '<span style="font-size:11px;color:var(--danger,#dc2626);margin-left:4px;">• Pending</span>' : ''}
+                    </td>
+                    <td style="white-space:nowrap;">${u.last_seen_at ? esc(formatDateTimeDMY(u.last_seen_at)) : '<span style="color:var(--muted);">Never</span>'}</td>
+                  </tr>`
+                      )
+                      .join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    main.querySelectorAll('[data-ua-tab]').forEach((btn) => {
+      btn.onclick = () => {
+        activeTab = btn.dataset.uaTab;
+        draw();
+      };
+    });
+    main.querySelectorAll('[data-ua-card]').forEach((card) => {
+      card.onclick = () => {
+        activeTab = card.dataset.uaCard;
+        draw();
+      };
+    });
+
+    const inputEl = document.getElementById('ua-search-input');
+    inputEl?.addEventListener('input', (e) => {
+      searchText = e.target.value;
+      const caret = e.target.selectionStart;
+      draw();
+      const nextInput = document.getElementById('ua-search-input');
+      if (nextInput) {
+        nextInput.focus();
+        if (caret !== null) nextInput.setSelectionRange(caret, caret);
+      }
+    });
+
+    document.getElementById('btn-ua-refresh')?.addEventListener('click', loadStats);
+    document.getElementById('btn-ua-export')?.addEventListener('click', () => {
+      downloadCsv(
+        `slps_${activeTab}_users.csv`,
+        currentRows.map((u) => ({
+          id: u.id,
+          name: u.name,
+          phone: u.phone,
+          role: u.role,
+          status: u.is_active ? 'Active' : 'Non-Active',
+          verified: u.verified ? 'Working' : 'Pending',
+          platform: u.platform || '',
+          last_seen_at: u.last_seen_at || 'Never',
+        })),
+        ['id', 'name', 'phone', 'role', 'status', 'verified', 'platform', 'last_seen_at']
+      );
+    });
+  };
+
+  loadStats();
 }

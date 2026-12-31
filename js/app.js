@@ -65,6 +65,10 @@ function updateChrome() {
   if (notifierNav) {
     notifierNav.classList.toggle('hidden', !isChief);
   }
+  const userActivityNav = document.getElementById('nav-item-user-activity');
+  if (userActivityNav) {
+    userActivityNav.classList.toggle('hidden', !isFullAdmin());
+  }
 
   const verEl = document.getElementById('sidebar-app-version');
   if (verEl) {
